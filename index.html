@@ -101,6 +101,16 @@
   // terminate correctly even when its embedded attributes contain square
   // brackets (e.g. data-source="1343|[2]]]"). Footnotes run first so the
   // caret in [^label] is consumed here, never mistaken for a block-anchor.
+  // Docsify lowercases query values in hash URLs (e.g. ?id=kpD04-002 becomes
+  // ?id=kpd04-002), while block anchors keep their original case. Emit a
+  // lowercase alias alongside the canonical id so scroll-to-anchor works for
+  // both docsify-generated links and directly typed uppercase anchors.
+  function anchorHtml(id) {
+    var low = id.toLowerCase();
+    return '<span id="' + id + '" class="obs-anchor"></span>' +
+      (low !== id ? '<span id="' + low + '" class="obs-anchor"></span>' : '');
+  }
+
   function transform(content) {
     if (typeof content !== 'string') return content;
     var parts = content.split('```');
@@ -136,7 +146,7 @@
         return convertWikilink(inner);
       });
       seg = seg.replace(/\^([A-Za-z0-9][A-Za-z0-9\-]*)/g, function (m, id) {
-        return '<span id="' + id + '" class="obs-anchor"></span>';
+        return anchorHtml(id);
       });
       parts[i] = seg;
     }
@@ -153,7 +163,7 @@
       blk += '</ol>\n\n</section>\n';
       // also convert any wikilinks / anchors inside the definitions
       blk = blk.replace(/\[\[([\s\S]*?)\]\](?!\])/g, function (m, inner) { return convertWikilink(inner); });
-      blk = blk.replace(/\^([A-Za-z0-9][A-Za-z0-9\-]*)/g, function (m, id) { return '<span id="' + id + '" class="obs-anchor"></span>'; });
+      blk = blk.replace(/\^([A-Za-z0-9][A-Za-z0-9\-]*)/g, function (m, id) { return anchorHtml(id); });
       result += blk;
     }
     return result;
